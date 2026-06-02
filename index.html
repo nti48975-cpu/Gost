@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<title>🏚️ Manual Horror World</title>
+
+<style>
+body {
+  margin: 0;
+  overflow: hidden;
+  background: black;
+  font-family: Arial;
+}
+
+#world {
+  width: 20000px;
+  height: 20000px;
+  position: absolute;
+  background: #070707;
+}
+
+#camera {
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  position: relative;
+}
+
+#player {
+  width: 30px;
+  height: 30px;
+  background: lime;
+  position: absolute;
+  border-radius: 50%;
+}
+
+.ghost {
+  width: 50px;
+  height: 50px;
+  position: absolute;
+  background: red;
+  border-radius: 50%;
+  opacity: 0.8;
+}
+
+.house {
+  width: 200px;
+  height: 200px;
+  position: absolute;
+  background: #111;
+  border: 2px solid #333;
+}
+
+.hide {
+  width: 60px;
+  height: 60px;
+  position: absolute;
+  background: rgba(0,0,255,0.2);
+  border: 2px dashed blue;
+}
+
+#ui {
+  position: fixed;
+  top: 10px;
+  left: 10px;
+  color: white;
+  z-index: 999;
+}
+</style>
+</head>
+
+<body>
+
+<div id="ui">🎮 MANUAL HORROR WORLD</div>
+
+<div id="camera">
+  <div id="world">
+    <div id="player"></div>
+  </div>
+</div>
+
+<!-- 🔊 SOUND -->
+<audio id="bgMusic" loop>
+  <source src="https://www.soundjay.com/misc/sounds/creepy-ambient-1.mp3">
+</audio>
+
+<audio id="ghostSound">
+  <source src="https://www.soundjay.com/horror/sounds/ghost-1.mp3">
+</audio>
+
+<script>
+let player = {x: 500, y: 500, speed: 6};
+let keys = {};
+
+let ghosts = [];
+
+let bgMusic = document.getElementById("bgMusic");
+let ghostSound = document.getElementById("ghostSound");
+
+bgMusic.volume = 0.3;
+bgMusic.play().catch(()=>{});
+
+/* 🎮 ควบคุมผู้เล่น */
+document.addEventListener("keydown", e => {
+  keys[e.key.toLowerCase()] = true;
+});
+
+document.addEventListener("keyup", e => {
+  keys[e.key.toLowerCase()] = false;
+});
+
+function movePlayer() {
+  if (keys["w"]) player.y -= player.speed;
+  if (keys["s"]) player.y += player.speed;
+  if (keys["a"]) player.x -= player.speed;
+  if (keys["d"]) player.x += player.speed;
+}
+
+/* 🏚️ บ้านร้าง */
+function spawnHouse() {
+  let h = document.createElement("div");
+  h.className = "house";
+
+  let x = player.x + (Math.random()*3000 - 1500);
+  let y = player.y + (Math.random()*3000 - 1500);
+
+  h.style.left = x + "px";
+  h.style.top = y + "px";
+
+  document.getElementById("world").appendChild(h);
+
+  let hide = document.createElement("div");
+  hide.className = "hide";
+
+  hide.style.left = (x + 70) + "px";
+  hide.style.top = (y + 70) + "px";
+
+  document.getElementById("world").appendChild(hide);
+}
+
+/* 👻 ผี */
+function spawnGhost() {
+  let g = document.createElement("div");
+  g.className = "ghost";
+
+  let x = player.x + (Math.random()*2000 - 1000);
+  let y = player.y + (Math.random()*2000 - 1000);
+
+  g.style.left = x + "px";
+  g.style.top = y + "px";
+
+  document.getElementById("world").appendChild(g);
+
+  ghosts.push({el:g,x,y,speed:2.5});
+}
+
+/* 👻 ไล่ */
+function moveGhosts() {
+  ghosts.forEach(g => {
+    let dx = player.x - g.x;
+    let dy = player.y - g.y;
+    let dist = Math.sqrt(dx*dx + dy*dy);
+
+    g.x += (dx/dist) * g.speed;
+    g.y += (dy/dist) * g.speed;
+
+    g.el.style.left = g.x + "px";
+    g.el.style.top = g.y + "px";
+  });
+}
+
+/* 🎥 กล้อง */
+function cameraFollow() {
+  let world = document.getElementById("world");
+
+  world.style.transform =
+    `translate(${-player.x + window.innerWidth/2}px,
+               ${-player.y + window.innerHeight/2}px)`;
+}
+
+/* 🔊 เสียงผีใกล้ */
+function ghostSoundSystem() {
+  let nearest = 99999;
+
+  ghosts.forEach(g => {
+    let dx = player.x - g.x;
+    let dy = player.y - g.y;
+    let dist = Math.sqrt(dx*dx + dy*dy);
+    if (dist < nearest) nearest = dist;
+  });
+
+  if (nearest < 250) {
+    ghostSound.volume = 1;
+    ghostSound.play().catch(()=>{});
+  }
+}
+
+/* 💀 ตาย */
+function checkDeath() {
+  ghosts.forEach(g => {
+    let dx = player.x - g.x;
+    let dy = player.y - g.y;
+    let dist = Math.sqrt(dx*dx + dy*dy);
+
+    if (dist < 35) {
+      alert("👻 โดนผีจับแล้ว!");
+      location.reload();
+    }
+  });
+}
+
+/* 🔁 สร้างโลก */
+setInterval(() => {
+  spawnHouse();
+  spawnGhost();
+}, 1500);
+
+/* 🎮 loop */
+function update() {
+  movePlayer();
+  moveGhosts();
+  cameraFollow();
+  ghostSoundSystem();
+  checkDeath();
+
+  document.getElementById("player").style.left = player.x + "px";
+  document.getElementById("player").style.top = player.y + "px";
+
+  requestAnimationFrame(update);
+}
+
+update();
+</script>
+
+</body>
+  </html>
